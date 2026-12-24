@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.1-beta](https://github.com/santiabe04/onaks_system/compare/v1.52.0-beta...v1.52.1-beta) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** override vulnerable effect and mysql2 ([#144](https://github.com/santiabe04/onaks_system/issues/144)) ([d955459](https://github.com/santiabe04/onaks_system/commit/d9554598880151d5150bf5d0a8df9f001b4974bf))
+
 ## [1.52.0-beta](https://github.com/santiabe04/onaks_system/compare/v1.51.0-beta...v1.52.0-beta) (2026-11-10)
 
 
