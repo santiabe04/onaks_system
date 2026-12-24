@@ -3,8 +3,9 @@
 Sistema de pedidos B2B para la distribuidora. Un PR por subfase; antes de cada fase se acuerdan las
 definiciones (UX y funcionales).
 
-Estado al 10/11/2026: fases 0 a 22 resueltas (la 15 se descartó), en BETA (v1.52.0-beta). Quedan al
-fondo la facturación electrónica y la app del repartidor, que se retoman solo si se decide.
+Estado al 23/12/2026: fases 0 a 22 resueltas (la 15 se descartó), en BETA (v1.52.0-beta). Siguen las
+fases 23 a 28, en ese orden. Quedan al fondo la facturación electrónica y la app del repartidor, que se
+retoman solo si se decide.
 
 | Fase | Contenido                                                        | Estado      |
 | ---- | ---------------------------------------------------------------- | ----------- |
@@ -31,8 +32,14 @@ fondo la facturación electrónica y la app del repartidor, que se retoman solo 
 | 20   | Lotes y vencimientos                                             | ✅          |
 | 21   | Toma de inventario desde el celular                              | ✅          |
 | 22   | Avisos al cliente (mail y WhatsApp)                              | ✅          |
-| 23   | Facturación electrónica (ARCA)                                   | 💤 al fondo |
-| 24   | App instalable del repartidor (sin señal)                        | 💤 al fondo |
+| 23   | Seguridad y correcciones                                         | ⏳          |
+| 24   | Rol vendedor                                                     | ⏳          |
+| 25   | Múltiples divisas                                                | ⏳          |
+| 26   | Actualización masiva de precios                                  | ⏳          |
+| 27   | Recuperación de contraseña y doble factor (2FA)                  | ⏳          |
+| 28   | Mejora de UX y UI, y marca configurable                          | ⏳          |
+| 29   | Facturación electrónica (ARCA)                                   | 💤 al fondo |
+| 30   | App instalable del repartidor (sin señal)                        | 💤 al fondo |
 
 ---
 
@@ -504,11 +511,119 @@ mensaje armado según el estado actual para el teléfono de esa persona.
 | ---- | --------------------------------------------------------------------------------- | --------------- |
 | 22.1 | Mails de estado del pedido con cola y reintento, registro en el pedido y WhatsApp | ✅ v1.52.0-beta |
 
+## Fase 23 — Seguridad y correcciones ⏳
+
+Definiciones: arreglos chicos que van antes de sumar funciones. Las dependencias con vulnerabilidades
+publicadas se actualizan y **salen en una versión** (commit `fix(deps)`, no `chore`). Los datos de demo no
+se pueden cargar en una instalación de producción. Los avisos por mail que quedaron en "falló" se vuelven a
+intentar solos.
+
+| PR   | Contenido                                                                   | Estado       |
+| ---- | --------------------------------------------------------------------------- | ------------ |
+| 23.1 | Actualizar dependencias vulnerables y publicar versión                      | ⏳ pendiente |
+| 23.2 | Bloquear el seed de demo en producción (también en el contenedor `migrate`) | ⏳ pendiente |
+| 23.3 | Reintento automático de los mails fallidos                                  | ⏳ pendiente |
+
+## Fase 24 — Rol vendedor ⏳
+
+Definiciones: rol nuevo `SELLER`, un representante de ventas que administra **uno o varios clientes**. Cada
+cliente tiene **como máximo un vendedor** y el admin puede reasignarlo. El vendedor, **solo sobre sus
+clientes**, carga pedidos, registra cobros y ve cuentas corrientes. **No** ve costos ni márgenes, **no**
+accede a la seguridad y **no** configura el sistema. No hay comisiones por ahora.
+
+A definir antes de la fase: si puede crear o editar clientes, cambiar estados de pedidos, aplicar
+descuentos o superar el límite de crédito, y qué reportes ve.
+
+| PR   | Contenido                                                   | Estado       |
+| ---- | ----------------------------------------------------------- | ------------ |
+| 24.1 | Rol, permisos y asignación de clientes a vendedores         | ⏳ pendiente |
+| 24.2 | Panel del vendedor: sus clientes, pedidos y alta de pedidos | ⏳ pendiente |
+| 24.3 | Cobros y cuentas corrientes de sus clientes                 | ⏳ pendiente |
+
+## Fase 25 — Múltiples divisas ⏳
+
+Definiciones: se usa en **precios de venta, compras a proveedores y cobros/pagos**. Las divisas se guardan
+**en la base de datos** y el admin puede agregarlas o darlas de baja; arranca con **pesos, dólares y
+euros**. Una divisa con movimientos no se borra, se desactiva.
+
+La cotización base es la **del BCRA**, traída automáticamente. El admin puede crear **cotizaciones
+personalizadas** sobre esa base, con un porcentaje para venta y otro para compra (ej.: venta +10%, compra
+−10%). El BCRA publica un solo valor por divisa: la diferencia entre venta y compra sale de esos
+porcentajes. **Venta** se usa cuando una deuda en moneda extranjera se paga en pesos; **compra**, cuando se
+recibe moneda extranjera para cancelar una deuda en pesos.
+
+| Pedido acordado en | Se paga en      | Cotización          |
+| ------------------ | --------------- | ------------------- |
+| Extranjera         | La misma divisa | Sin conversión      |
+| Extranjera         | Pesos           | La del día del pago |
+| Pesos              | Extranjera      | La del día del pago |
+
+La deuda queda en la divisa del pedido, así que la cuenta corriente lleva **un saldo por divisa**. Cada
+cobro guarda la cotización usada, y un cambio posterior no lo modifica.
+
+A definir antes de la fase: qué cotización (BCRA o personalizada) se aplica por defecto y si cambia por
+cliente; si un pedido puede mezclar divisas; el pago cruzado entre dos divisas extranjeras; en qué divisa
+van el límite de crédito y los reportes; y qué pasa si no hay cotización del día.
+
+| PR   | Contenido                                                         | Estado       |
+| ---- | ----------------------------------------------------------------- | ------------ |
+| 25.1 | ABM de divisas, cotización del BCRA y cotizaciones personalizadas | ⏳ pendiente |
+| 25.2 | Precios y pedidos en divisa                                       | ⏳ pendiente |
+| 25.3 | Cuenta corriente por divisa y cobros con conversión               | ⏳ pendiente |
+| 25.4 | Compras y pagos a proveedores en divisa                           | ⏳ pendiente |
+| 25.5 | Reportes y margen con varias divisas                              | ⏳ pendiente |
+
+## Fase 26 — Actualización masiva de precios ⏳
+
+Definiciones: dos formas, **por porcentaje** (por categoría o proveedor) e **importando una planilla**.
+Las dos muestran una **vista previa** antes de aplicar y quedan en la auditoría.
+
+| PR   | Contenido                              | Estado       |
+| ---- | -------------------------------------- | ------------ |
+| 26.1 | Ajuste por porcentaje con vista previa | ⏳ pendiente |
+| 26.2 | Importación de precios desde planilla  | ⏳ pendiente |
+
+## Fase 27 — Recuperación de contraseña y 2FA ⏳
+
+Definiciones: recuperación de contraseña **por mail** (requiere el SMTP configurado). 2FA con **app
+autenticadora** y códigos de recuperación: **obligatorio para todos los usuarios internos** (admin,
+vendedor y repartidor) y **opcional para clientes**.
+
+A definir antes de la fase: quién puede resetear el 2FA de otro usuario y si se recuerda el dispositivo.
+
+| PR   | Contenido                                                  | Estado       |
+| ---- | ---------------------------------------------------------- | ------------ |
+| 27.1 | Recuperación de contraseña por mail                        | ⏳ pendiente |
+| 27.2 | 2FA con códigos de recuperación, obligatorio para internos | ⏳ pendiente |
+
+## Fase 28 — UX, UI y marca ⏳
+
+Definiciones: se **reorganiza** la interfaz y se **rediseña** visualmente. El admin trabaja desde la PC y
+también mucho desde el celular (hace entregas); el repartidor, desde el celular. Cada instalación puede
+configurar su **nombre, logo y colores**.
+
+Puntos detectados (punto de partida, no la lista completa):
+
+- "Todos los pedidos": filtros en un desplegable y acciones en lote solo cuando hay algo seleccionado.
+- Menú lateral: en pantallas bajas quedan secciones ocultas.
+- Detalle del pedido: "Cambiar estado" más a mano y "Volver" a la lista de la que se vino.
+- Dashboard: revisar los accesos rápidos (dos de cuatro son unidades de medida).
+- Catálogo: separar con un título la grilla completa de "Lo que más pedís".
+- Productos: el botón "Borrar" en rojo en cada fila.
+- Plurales ("1 pedidos").
+
+| PR   | Contenido                                                 | Estado       |
+| ---- | --------------------------------------------------------- | ------------ |
+| 28.1 | Relevamiento de todas las pantallas y propuesta de diseño | ⏳ pendiente |
+| 28.2 | Sistema visual, navegación y marca configurable           | ⏳ pendiente |
+| 28.3 | Pantallas de admin y vendedor (PC y celular)              | ⏳ pendiente |
+| 28.4 | Pantallas de cliente y repartidor                         | ⏳ pendiente |
+
 ## Al fondo 💤
 
-- **Fase 23 — Facturación electrónica (ARCA)**: factura A/B con CAE. Solo si se decide facturar desde
+- **Fase 29 — Facturación electrónica (ARCA)**: factura A/B con CAE. Solo si se decide facturar desde
   este sistema (certificados y homologación).
-- **Fase 24 — App instalable del repartidor**: carga de paradas sin señal y sincronización al volver.
+- **Fase 30 — App instalable del repartidor**: carga de paradas sin señal y sincronización al volver.
 
 ---
 
